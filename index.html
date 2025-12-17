@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Escritura Infantil 5</title>
+<link href="https://fonts.googleapis.com/css2?family=Dreaming+Outloud+Script&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Dreaming Outloud Script',cursive;background:#f0f8ff;text-align:center;margin:0;padding:10px;}
+h1{font-size:clamp(32px,5vw,48px);color:#ff6b6b;}
+.container{max-width:1000px;margin:auto;}
+canvas{width:100%;max-width:700px;height:220px;border:2px solid #74b9ff;background:#fff;touch-action:none;}
+button{font-size:clamp(16px,3vw,22px);padding:10px 15px;margin:5px;border:none;border-radius:10px;background:#74b9ff;color:#fff;}
+button.active{background:#e85116;}
+.silabas-container{display:flex;flex-wrap:wrap;justify-content:center;}
+.silaba{background:#ffeaa7;padding:10px;margin:4px;border-radius:8px;font-size:24px;cursor:pointer;}
+.palabra-formada{font-size:clamp(28px,6vw,42px);color:#00b3b3;min-height:50px;}
+@media print{
+  button,h3,.silabas-container{display:none;}
+  canvas{height:300px;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>✏️ Escritura Cursiva Preescolar✏️</h1>
+<p>Practica escribir sílabas y forma palabras</p>
+<button id="modoSilabas" class="active">Modo Sílabas</button>
+<button id="modoEscritura">Modo Escritura</button><br>
+<button id="limpiar">Limpiar</button>
+<button id="unir">Unir Sílabas pizarrón</button>
+<button id="leer">Leer 🔊</button>
+<button id="imprimir">Imprimir 🖨️</button>
+<canvas id="lienzo"></canvas>
+<div class="palabra-formada" id="palabra"></div>
+<h3 id="tituloSilabas">Sílabas</h3>
+<div class="silabas-container" id="silabas"></div>
+</div>
+<script>
+const canvas=document.getElementById('lienzo');
+const ctx=canvas.getContext('2d');
+canvas.width=700; canvas.height=220;
+let drawing=false,lastX=0,lastY=0;
+let palabra=[];
+let modo='silabas';
+
+const diccionario={
+'mama':'mamá','papa':'papá','nene':'nene','nena':'nena',
+'lola':'Lola','lolo':'Lolo','pipi':'pipí'
+};
+
+const silabas=["ma","me","mi","mo","mu",
+"pa","pe","pi","po","pu",
+"la","le","li","lo","lu",
+"sa","se","si","so","su",
+"ta","te","ti","to","tu",
+"na","ne","ni","no","nu",
+"ca","ce","ci","co","cu",
+"que","qui","ga","ge","gi","go","gu",
+"ba","be","bi","bo","bu",
+"da","de","di","do","du",
+"fa","fe","fi","fo","fu",
+"ra","re","ri","ro","ru",
+"cha","che","chi","cho","chu", "lla",
+"lle","lli","llo","llu"];
+
+const silabasDiv=document.getElementById('silabas');
+const palabraDiv=document.getElementById('palabra');
+
+silabas.forEach(s=>{
+const d=document.createElement('div');
+d.className='silaba'; d.textContent=s;
+d.onclick=()=>{if(modo==='silabas'){palabra.push(s);actualizar();}};
+silabasDiv.appendChild(d);
+});
+
+function actualizar(){palabraDiv.textContent=palabra.join('');}
+
+function predecir(){
+let base=palabra.join('');
+let pred=diccionario[base]||base;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.font="48px 'Dreaming Outloud Script', cursive";
+ctx.fillStyle="#999";
+ctx.fillText(pred,20,120);
+}
+
+function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.touches?e.touches[0].clientX:e.clientX)-r.left,y:(e.touches?e.touches[0].clientY:e.clientY)-r.top};}
+canvas.addEventListener('mousedown',e=>{if(modo==='escritura'){drawing=true;({x:lastX,y:lastY}=pos(e));}});
+canvas.addEventListener('mousemove',e=>{if(!drawing||modo!=='escritura')return;const p=pos(e);ctx.beginPath();ctx.moveTo(lastX,lastY);ctx.lineTo(p.x,p.y);ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();lastX=p.x;lastY=p.y;});
+canvas.addEventListener('mouseup',()=>drawing=false);
+canvas.addEventListener('touchstart',e=>{if(modo==='escritura'){drawing=true;({x:lastX,y:lastY}=pos(e));}});
+canvas.addEventListener('touchmove',e=>{if(!drawing||modo!=='escritura')return;e.preventDefault();const p=pos(e);ctx.beginPath();ctx.moveTo(lastX,lastY);ctx.lineTo(p.x,p.y);ctx.stroke();lastX=p.x;lastY=p.y;});
+canvas.addEventListener('touchend',()=>drawing=false);
+
+modoSilabas.onclick=()=>{modo='silabas';modoSilabas.classList.add('active');modoEscritura.classList.remove('active');};
+modoEscritura.onclick=()=>{modo='escritura';modoEscritura.classList.add('active');modoSilabas.classList.remove('active');};
+
+unir.onclick=predecir;
+limpiar.onclick=()=>{palabra=[];actualizar();ctx.clearRect(0,0,canvas.width,canvas.height);};
+leer.onclick=()=>{if(!palabra.length)return;const u=new SpeechSynthesisUtterance(palabra.join(''));u.lang='es-MX';speechSynthesis.speak(u);};
+
+document.getElementById("imprimir").onclick = () => {
+    if (!palabra.length) {
+        alert("Forma una palabra primero 😊");
+        return;
+    }
+
+    const texto = palabra.join("");
+
+    const ventana = window.open("", "_blank");
+    ventana.document.write(`
+    <html>
+    <head>
+        <title>Hoja de práctica</title>
+        <link href="https://fonts.googleapis.com/css2?family=Dreaming+Outloud+Script&display=swap" rel="stylesheet">
+        <style>
+            body{
+                font-family:'Dreaming Outloud Script',cursive;
+                text-align:center;
+                padding:30px;
+            }
+            h1{font-size:48px;}
+            .modelo{
+                font-size:64px;
+                margin:30px 0;
+            }
+            .linea{
+                border-bottom:2px dashed #000;
+                width:90%;
+                margin:25px auto;
+                height:60px;
+            }
+            @media print{
+                button{display:none;}
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Hoja de práctica ✏️</h1>
+        <p>Repasa y escribe la palabra</p>
+
+        <div class="modelo">${texto}</div>
+
+        <div class="linea"></div>
+        <div class="linea"></div>
+        <div class="linea"></div>
+        <div class="linea"></div>
+
+        <p>⭐ ¡Excelente trabajo! ⭐</p>
+
+        <button onclick="window.print()">Imprimir</button>
+    </body>
+    </html>
+    `);
+
+    ventana.document.close();
+};
+
+</script>
+
+</body>
+</html>
